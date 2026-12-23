@@ -1,3 +1,10 @@
 <Solution>
-  <Project Path="Eshop.Api/Eshop.Api.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/Eshop.Domain/Eshop.Domain.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Eshop.IntegrationTests/Eshop.IntegrationTests.csproj" />
+    <Project Path="tests/Eshop.UnitTests/Eshop.UnitTests.csproj" />
+  </Folder>
+  <Project Path="src/Eshop.Api/Eshop.Api.csproj" />
 </Solution>

@@ -18,7 +18,7 @@ public static class Login
     }
 
     public static void Map(IEndpointRouteBuilder api) =>
-        api.MapPost("/auth/login", Handle)
+        api.MapPost("/login", Handle)
             .AddEndpointFilter<ValidationFilter<Request>>()
             .AllowAnonymous()
             .RequireRateLimiting("login");

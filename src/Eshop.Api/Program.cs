@@ -73,7 +73,6 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-app.UseDefaultFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
@@ -88,7 +87,6 @@ api.MapAuth()
     .MapInventory();
 
 app.Map("/api/{**rest}", () => Results.Problem(statusCode: 404, title: "API endpoint not found"));
-// app.MapFallbackToFile("index.html");
 
 await using (var scope = app.Services.CreateAsyncScope())
 {

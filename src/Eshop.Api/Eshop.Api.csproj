@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Eshop.Domain\Eshop.Domain.csproj" />
+    <ProjectReference Include="..\Eshop.Shared\Eshop.Shared.csproj" />
   </ItemGroup>
 
 </Project>

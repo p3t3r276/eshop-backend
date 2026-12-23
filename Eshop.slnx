@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Eshop.Domain/Eshop.Domain.csproj" />
+    <Project Path="src/Eshop.Shared/Eshop.Shared.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Eshop.IntegrationTests/Eshop.IntegrationTests.csproj" />

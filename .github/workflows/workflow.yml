@@ -26,5 +26,4 @@ jobs:
 
       - run: dotnet build -c Release
 
-      # Runner Ubuntu có sẵn Docker nên Testcontainers chạy được
       - run: dotnet test -c Release --no-build

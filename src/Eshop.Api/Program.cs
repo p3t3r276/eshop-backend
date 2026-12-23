@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Eshop.Api.Data;
 using Eshop.Api.Features.Auth;
+using Eshop.Api.Features.Categories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -80,6 +81,7 @@ app.MapHealthChecks("/health").AllowAnonymous();
 
 var api = app.MapGroup("/api/v1");
 
-api.MapAuth();
+api.MapAuth()
+    .MapCategories();
 
 app.Run();

@@ -1,6 +1,8 @@
+using System.Text.Json;
 using Eshop.Domain;
 using Eshop.Domain.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Eshop.Api.Data.Configurations;
@@ -34,7 +36,15 @@ public class ProductVariantConfiguration : IEntityTypeConfiguration<ProductVaria
 
         b.Property(x => x.Id).ValueGeneratedNever();
         b.Property(x => x.Sku).HasMaxLength(64);
-        b.Property(x => x.Options).HasColumnType("jsonb");
+        b.Property(x => x.Options)
+            .HasConversion(
+                v => v.GetRawText(),
+                s => JsonSerializer.Deserialize<JsonElement>(s, JsonSerializerOptions.Default),
+                new ValueComparer<JsonElement>(
+                    (a, b) => JsonElement.DeepEquals(a, b),
+                    v => 0,
+                    v => v.Clone()))
+            .HasColumnType("jsonb");
         b.Property(x => x.Price).HasPrecision(12, 0);
 
         b.HasIndex(x => x.Sku).IsUnique();

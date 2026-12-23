@@ -1,7 +1,12 @@
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using Eshop.Api.Common;
 using Eshop.Api.Data;
 using Eshop.Api.Features.Auth;
 using Eshop.Api.Features.Categories;
+using Eshop.Api.Features.Inventory;
+using Eshop.Api.Features.Products;
+using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -39,15 +44,17 @@ builder.Services.ConfigureApplicationCookie(o =>
     };
 });
 
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.ConfigureHttpJsonOptions(o =>
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddHealthChecks();
+
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    o.AddPolicy("login", ctx => RateLimitPartition.GetFixedWindowLimiter(
-        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = 5, Window = TimeSpan.FromMinutes(1)
-        }));
+    o.AddPolicy("login", ctx => PerIp(ctx, 5));
 });
 
 builder.Host.UseSerilog((context, services, configuration) =>
@@ -62,9 +69,33 @@ builder.Host.UseSerilog((context, services, configuration) =>
         .ReadFrom.Services(services);
     });
 
-builder.Services.AddHealthChecks();
-
 var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseDefaultFiles();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+
+app.MapHealthChecks("/health").AllowAnonymous();
+
+var api = app.MapGroup("/api/v1").RequireAuthorization(p => p.RequireRole("Admin"));
+
+api.MapAuth()
+    .MapCategories()
+    .MapProducts()
+    .MapInventory();
+
+app.Map("/api/{**rest}", () => Results.Problem(statusCode: 404, title: "API endpoint not found"));
+// app.MapFallbackToFile("index.html");
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    await scope.ServiceProvider.GetRequiredService<EshopDbContext>().Database.MigrateAsync();
+    await DataSeeder.SeedAsync(scope.ServiceProvider);
+}
+
 
 if (app.Environment.IsDevelopment())
 {
@@ -72,16 +103,13 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
-app.UseHttpsRedirection();
-app.UseAuthentication();
-app.UseAuthorization();
-app.UseRateLimiter();
-
-app.MapHealthChecks("/health").AllowAnonymous();
-
-var api = app.MapGroup("/api/v1");
-
-api.MapAuth()
-    .MapCategories();
-
 app.Run();
+
+static RateLimitPartition<string> PerIp(HttpContext ctx, int permits) =>
+    RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = permits,
+            Window = TimeSpan.FromMinutes(1)
+        });

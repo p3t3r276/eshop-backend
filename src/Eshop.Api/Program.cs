@@ -71,9 +71,19 @@ builder.Host.UseSerilog((context, services, configuration) =>
 
 var app = builder.Build();
 
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+} else
+{
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-app.UseDefaultFiles();
+app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
@@ -88,19 +98,11 @@ api.MapAuth()
     .MapInventory();
 
 app.Map("/api/{**rest}", () => Results.Problem(statusCode: 404, title: "API endpoint not found"));
-// app.MapFallbackToFile("index.html");
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<EshopDbContext>().Database.MigrateAsync();
     await DataSeeder.SeedAsync(scope.ServiceProvider);
-}
-
-
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-    app.MapScalarApiReference();
 }
 
 app.Run();

@@ -24,6 +24,7 @@ public static class GetProduct
             .SingleOrDefaultAsync(x => x.Id == id, ct);
         if (p is null) return Results.Problem(statusCode: 404, title: "Product not found");
 
+        ETag.Write(response, p.Version);
         return Results.Ok(new Response(
             p.Id, p.CategoryId, p.Name, p.Description, p.Status, p.Attributes,
             ProductImages.Url(config, p.ImageBlobName), p.Version,

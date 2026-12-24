@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Eshop.Api.Common;
 using Eshop.Api.Data;
 using Eshop.Domain.Data;
 using FluentValidation;
@@ -28,9 +29,14 @@ public static class UpdateProduct
     private static async Task<IResult> Handle(
         Guid id, Request req, EshopDbContext db, HttpContext http, CancellationToken ct)
     {
+        if (ETag.Read(http.Request, out var expectedVersion) is { } etagError)
+            return etagError;
+
         var product = await db.Products.Include(p => p.Variants)
             .SingleOrDefaultAsync(p => p.Id == id, ct);
         if (product is null) return Results.Problem(statusCode: 404, title: "Product not found");
+        if (product.Version != expectedVersion)
+            return ETag.Conflict();
 
         var definitions = await db.AttributeDefinitions.AsNoTracking()
             .Where(a => a.CategoryId == product.CategoryId)
@@ -71,9 +77,11 @@ public static class UpdateProduct
         }
 
         product.EnsureValid();
+
         product.Touch();
         await db.SaveChangesAsync(ct);
 
+        ETag.Write(http.Response, product.Version);
         return Results.NoContent();
     }
 }

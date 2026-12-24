@@ -6,6 +6,7 @@ using Eshop.Api.Features.Auth;
 using Eshop.Api.Features.Categories;
 using Eshop.Api.Features.Inventory;
 using Eshop.Api.Features.Products;
+using Eshop.Api.Features.Uploads;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -95,7 +96,8 @@ var api = app.MapGroup("/api/v1").RequireAuthorization(p => p.RequireRole("Admin
 api.MapAuth()
     .MapCategories()
     .MapProducts()
-    .MapInventory();
+    .MapInventory()
+    .MapUploads();
 
 app.Map("/api/{**rest}", () => Results.Problem(statusCode: 404, title: "API endpoint not found"));
 

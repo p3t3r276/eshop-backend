@@ -10,6 +10,7 @@ public static class ProductEndpoints
         CreateProduct.Map(group);
         UpdateProduct.Map(group);
         ChangeStatus.Map(group);
+        AttachImage.Map(group);
         return api;
     }
 }

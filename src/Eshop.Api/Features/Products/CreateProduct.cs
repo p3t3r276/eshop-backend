@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Eshop.Api.Common;
 using Eshop.Api.Data;
 using Eshop.Domain.Data;
 using FluentValidation;
@@ -55,13 +56,14 @@ public static class CreateProduct
                 Options = ProductVariant.NormalizeOptions(v.Options),
                 Price = v.Price,
                 IsActive = v.IsActive,
-                Inventory = new()   // quantity 0, stock is added through the adjustment API
+                Inventory = new()
             });
         }
 
         db.Products.Add(product);
         await db.SaveChangesAsync(ct);
 
+        ETag.Write(response, product.Version);
         return Results.Created($"/api/v1/products/{product.Id}", new Response(product.Id));
     }
 }

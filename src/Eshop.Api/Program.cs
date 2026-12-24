@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using Azure.Identity;
+using Azure.Storage.Blobs;
 using Eshop.Api.Common;
 using Eshop.Api.Data;
 using Eshop.Api.Features.Auth;
@@ -24,6 +26,14 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<EshopDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+
+builder.Services.AddSingleton(_ =>
+{
+    var connectionString = builder.Configuration["Storage:ConnectionString"];
+    return string.IsNullOrEmpty(connectionString)
+        ? new BlobServiceClient(new Uri(builder.Configuration["Storage:BlobEndpoint"]!), new DefaultAzureCredential())
+        : new BlobServiceClient(connectionString);
+});
 
 builder.Services.AddIdentity<EShopUser, IdentityRole>()
     .AddEntityFrameworkStores<EshopDbContext>();
@@ -56,6 +66,7 @@ builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy("login", ctx => PerIp(ctx, 5));
+    o.AddPolicy("uploads", ctx => PerIp(ctx, 20));
 });
 
 builder.Host.UseSerilog((context, services, configuration) =>
